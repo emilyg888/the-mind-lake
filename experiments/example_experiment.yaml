@@ -1,0 +1,13 @@
+id: example-experiment-v1
+title: "Example Experiment"
+description: >
+  A minimal experiment used to validate the schema loader and pipeline
+  wiring. Not intended to produce meaningful patterns.
+mode: exploration
+context_patterns:
+  - local-ai-pipeline-pattern
+prompt: >
+  Describe one alternative architecture for a governed local AI pipeline.
+constraints:
+  - "LLM does NOT execute SQL"
+max_alternatives: 3

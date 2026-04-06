@@ -1,0 +1,19 @@
+id: local-ai-pipeline-alternatives-v1
+title: "Local AI Pipeline — Alternative Architectures"
+description: >
+  Explore alternative architectures to the current Local AI Pipeline pattern.
+  Challenge assumptions. Surface trade-offs.
+mode: exploration
+context_patterns:
+  - local-ai-pipeline-pattern
+  - governed-ai-pipeline-pattern
+  - exploration-vs-execution-mode-pattern
+prompt: >
+  Generate 5 alternative architectures for a governed local AI pipeline.
+  Current constraints: no SQL in LLM, semantic layer required, PEP is external.
+  For each alternative: name it, describe it, and state its key trade-offs.
+constraints:
+  - "LLM does NOT execute SQL"
+  - "Policy Enforcement Point (PEP) is external to the LLM"
+  - "Semantic layer defines meaning — execution layer is interchangeable"
+max_alternatives: 5

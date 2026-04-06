@@ -1,0 +1,12 @@
+mode: exploration | execution
+
+rules:
+  exploration:
+    allow_speculation: true
+    allow_new_patterns: true
+    use_gold_only: false
+
+  execution:
+    allow_speculation: false
+    allow_new_patterns: false
+    use_gold_only: true

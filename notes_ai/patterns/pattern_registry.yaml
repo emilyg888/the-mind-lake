@@ -1,0 +1,142 @@
+version: 1.0
+last_updated: 2026-04-06
+
+patterns:
+  - name: exploration-vs-execution-mode
+    title: Exploration vs Execution Mode Pattern
+    path: gold/exploration-vs-execution-mode-pattern.md
+
+    metadata:
+      maturity: gold
+      domain: workflow
+      intent: hybrid
+      tags: [ai-architecture, workflow, ideation, governance, modes]
+
+    allowed_modes:
+      - exploration
+      - execution
+
+    allowed_environments:
+      - local
+      - cloud
+
+    enforcement:
+      deterministic_required: false
+      allow_speculation: true
+      requires_gold_only: false
+
+    lifecycle:
+      stage: gold
+      status: certified
+      confidence_score: 0.95
+      last_reviewed: 2026-04-06
+
+    compatibility:
+      works_with:
+        - adaptive-ai-execution-model
+
+    description: >
+      Enables deliberate switching between exploration (creative, open-ended)
+      and execution (deterministic, governed) modes.
+
+  - name: local-to-cloud-ai
+    title: Local-to-Cloud AI Pattern
+    path: gold/local-to-cloud-ai-pattern.md
+
+    metadata:
+      maturity: gold
+      domain: architecture
+      intent: execution
+      tags: [ai-architecture, portability, local-to-cloud, bedrock, lm-studio]
+
+    allowed_modes:
+      - execution
+
+    allowed_environments:
+      - local
+      - cloud
+
+    enforcement:
+      deterministic_required: true
+      allow_speculation: false
+      requires_gold_only: true
+
+    lifecycle:
+      stage: gold
+      status: certified
+      confidence_score: 0.96
+      last_reviewed: 2026-04-06
+
+    compatibility:
+      requires:
+        - adaptive-ai-execution-model
+
+    description: >
+      Ensures execution layer portability between local (LM Studio) and cloud
+      (Bedrock) without changing business logic.
+
+  - name: adaptive-ai-execution-model
+    title: Adaptive AI Execution Model
+    path: gold/adaptive-ai-execution-model.md
+
+    metadata:
+      maturity: gold
+      domain: architecture
+      intent: hybrid
+      tags: [ai-architecture, workflow, portability, governance, modes]
+
+    allowed_modes:
+      - exploration
+      - execution
+
+    allowed_environments:
+      - local
+      - cloud
+
+    enforcement:
+      deterministic_required: conditional
+      allow_speculation: conditional
+      requires_gold_only: conditional
+
+    lifecycle:
+      stage: gold
+      status: certified
+      confidence_score: 0.97
+      last_reviewed: 2026-04-06
+
+    compatibility:
+      enables:
+        - exploration-vs-execution-mode
+        - local-to-cloud-ai
+
+    description: >
+      Combines mode switching and execution portability to enable thinking
+      (exploration) and doing (execution) across environments.
+
+# --------------------------------------------------
+# Global governance rules
+# --------------------------------------------------
+
+global_rules:
+  execution_mode:
+    use_gold_only: true
+    deterministic_required: true
+    allow_speculation: false
+
+  exploration_mode:
+    use_gold_only: false
+    deterministic_required: false
+    allow_speculation: true
+
+# --------------------------------------------------
+# Anti-patterns (hard constraints)
+# --------------------------------------------------
+
+anti_patterns:
+  - name: llm_executes_sql
+    description: LLM directly generates and executes SQL
+    enforcement: blocked
+
+  - name: direct_model_sdk_in_business_logic
+    description: Business logic tightly coupled to specific model SDK
+    enforcement: discouraged

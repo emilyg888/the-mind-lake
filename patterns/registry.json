@@ -1,0 +1,205 @@
+[
+  {
+    "id": "local-ai-pipeline-pattern",
+    "title": "Local AI Pipeline Pattern",
+    "tier": "gold",
+    "tags": [
+      "architecture",
+      "local",
+      "pipeline",
+      "governance"
+    ],
+    "domain": "ai-architecture",
+    "composite_score": 0.92,
+    "content": "AI systems are pipelines, not prompts. The LLM is one component inside a deterministic pipeline with a semantic layer, a policy enforcement point (PEP), and an execution layer. The LLM does NOT execute SQL or any side-effectful operation directly — it produces structured intent that downstream governed components execute.",
+    "lineage": [],
+    "confidence": 1.0,
+    "evaluation_count": 1,
+    "score_history": [0.92],
+    "version": 1,
+    "created_at": "2026-01-01T00:00:00+00:00",
+    "updated_at": "2026-01-01T00:00:00+00:00"
+  },
+  {
+    "id": "governed-ai-pipeline-pattern",
+    "title": "Governed AI Pipeline Pattern",
+    "tier": "gold",
+    "tags": [
+      "architecture",
+      "governance",
+      "pipeline",
+      "policy"
+    ],
+    "domain": "ai-architecture",
+    "composite_score": 0.90,
+    "content": "Governance is enforced by a Policy Enforcement Point (PEP) that is external to the LLM. The semantic layer defines meaning; the execution layer enforces constraints. Governance rules are declarative, auditable, and not embedded in prompt text.",
+    "lineage": ["local-ai-pipeline-pattern"],
+    "confidence": 1.0,
+    "evaluation_count": 1,
+    "score_history": [0.90],
+    "version": 1,
+    "created_at": "2026-01-01T00:00:00+00:00",
+    "updated_at": "2026-01-01T00:00:00+00:00"
+  },
+  {
+    "id": "exploration-vs-execution-mode-pattern",
+    "title": "Exploration vs Execution Mode Pattern",
+    "tier": "gold",
+    "tags": [
+      "workflow",
+      "modes",
+      "adaptive",
+      "meta"
+    ],
+    "domain": "ai-workflow",
+    "composite_score": 0.88,
+    "content": "The AI operates in one of two modes. In Exploration Mode it uses gold + silver patterns as inspiration, generates alternatives, and surfaces trade-offs. In Execution Mode it uses only gold patterns, behaves deterministically, and enforces constraints strictly. Mode is an explicit declarative property of each task, not an emergent behaviour.",
+    "lineage": [],
+    "confidence": 1.0,
+    "evaluation_count": 1,
+    "score_history": [0.88],
+    "version": 1,
+    "created_at": "2026-01-01T00:00:00+00:00",
+    "updated_at": "2026-01-01T00:00:00+00:00"
+  },
+  {
+    "id": "local-ai-pipeline-alternatives-v1",
+    "title": "Local AI Pipeline — Alternative Architectures",
+    "tier": "silver",
+    "tags": [],
+    "domain": "experiment-derived",
+    "composite_score": 0.78,
+    "content": "Experiment: Local AI Pipeline — Alternative Architectures\nExplore alternative architectures to the current Local AI Pipeline pattern. Challenge assumptions. Surface trade-offs.\n\nAlternatives produced:\n  1. Mock Alternative A — A deterministic placeholder alternative suitable for dry-runs and tests.\n  2. Mock Alternative B — A second placeholder alternative to exercise list handling in the pipeline.",
+    "lineage": [
+      "local-ai-pipeline-pattern",
+      "governed-ai-pipeline-pattern",
+      "exploration-vs-execution-mode-pattern"
+    ],
+    "confidence": 0.78,
+    "evaluation_count": 1,
+    "score_history": [0.78],
+    "version": 1,
+    "created_at": "2026-04-06T05:10:36.309023Z",
+    "updated_at": "2026-04-06T05:10:36.309023Z"
+  },
+  {
+    "id": "rag-semantic-layer-first-v1",
+    "title": "Semantic-layer-first RAG",
+    "tier": "gold",
+    "tags": [
+      "rag",
+      "semantic-layer",
+      "governance",
+      "ai-architecture",
+      "retrieval"
+    ],
+    "domain": "retrieval",
+    "composite_score": 0.85,
+    "content": "Pattern stores are chunked by domain concept, not by document. The semantic layer defines entity types (Pattern, Experiment, Score). RAG retrieves by entity graph traversal, not cosine similarity. The LLM receives typed context objects. This approach maximises governance and determinism by grounding retrieval in the semantic layer rather than raw vector similarity. Trade-offs: highest governance score, complex ingestion pipeline, no free-form retrieval.",
+    "lineage": ["governed-ai-pipeline-pattern"],
+    "confidence": 1.0,
+    "evaluation_count": 1,
+    "score_history": [0.85],
+    "version": 1,
+    "created_at": "2026-04-06T10:00:00+00:00",
+    "updated_at": "2026-04-06T10:00:00+00:00"
+  },
+  {
+    "id": "rag-hybrid-vector-metadata-v1",
+    "title": "Hybrid Vector + Metadata Filter RAG",
+    "tier": "silver",
+    "tags": [
+      "rag",
+      "vector-search",
+      "metadata-filter",
+      "pep",
+      "retrieval"
+    ],
+    "domain": "retrieval",
+    "composite_score": 0.83,
+    "content": "Patterns are indexed with dense embeddings plus structured metadata (tier, domain, tags). A query hits the vector index first, then a metadata filter enforces governance — gold only in execution mode, gold + silver in exploration mode. The Policy Enforcement Point sits between the retriever and the LLM as a dedicated filter gate, keeping it external and auditable. Trade-offs: flexible recall, PEP cleanly external, requires an embedding model, filter logic can drift.",
+    "lineage": [
+      "governed-ai-pipeline-pattern",
+      "local-ai-pipeline-pattern"
+    ],
+    "confidence": 0.83,
+    "evaluation_count": 1,
+    "score_history": [0.83],
+    "version": 1,
+    "created_at": "2026-04-06T10:00:00+00:00",
+    "updated_at": "2026-04-06T10:00:00+00:00"
+  },
+  {
+    "id": "rag-bm25-sparse-retrieval-v1",
+    "title": "BM25 Sparse Retrieval over Structured Registry",
+    "tier": "silver",
+    "tags": [
+      "rag",
+      "bm25",
+      "determinism",
+      "local",
+      "retrieval",
+      "zero-infra"
+    ],
+    "domain": "retrieval",
+    "composite_score": 0.84,
+    "content": "registry.json is indexed as a BM25 corpus. No embedding model is required. Query terms match pattern titles, tags, and domains with field-level weighting (title 2x, tags 1.5x, content 1x, domain 1x). Fully deterministic — the same query always returns the same ranked list. Governance enforced by a pre-filter on the tier field before scoring. Correct choice for air-gapped local environments. Trade-offs: fully deterministic, zero infra, weak on semantic similarity, misses synonyms. Novelty score (0.55) is the limiting factor.",
+    "lineage": [
+      "local-ai-pipeline-pattern",
+      "governed-ai-pipeline-pattern"
+    ],
+    "confidence": 0.84,
+    "evaluation_count": 1,
+    "score_history": [0.84],
+    "version": 1,
+    "created_at": "2026-04-06T10:00:00+00:00",
+    "updated_at": "2026-04-06T10:00:00+00:00"
+  },
+  {
+    "id": "rag-reranking-llm-as-judge-v1",
+    "title": "Re-ranking RAG with LLM-as-Judge",
+    "tier": "silver",
+    "tags": [
+      "rag",
+      "reranking",
+      "llm-as-judge",
+      "quality",
+      "retrieval"
+    ],
+    "domain": "retrieval",
+    "composite_score": 0.79,
+    "content": "Retrieve top-20 candidates via vector search, then pass them to the evaluation engine (LLM-as-judge) which re-ranks on reusability, governance, and relevance-to-query axes before injecting the top-5 into context. The evaluation engine doubles as a retrieval quality gate — a novel reuse of an existing pipeline component. Best used when context quality matters more than latency, such as during Gold pattern certification runs. Trade-offs: highest novelty (0.90), highest context quality, 2x LLM calls, slower overall.",
+    "lineage": [
+      "governed-ai-pipeline-pattern",
+      "exploration-vs-execution-mode-pattern"
+    ],
+    "confidence": 0.79,
+    "evaluation_count": 1,
+    "score_history": [0.79],
+    "version": 1,
+    "created_at": "2026-04-06T10:00:00+00:00",
+    "updated_at": "2026-04-06T10:00:00+00:00"
+  },
+  {
+    "id": "rag-confidence-weighted-injection-v1",
+    "title": "Confidence-weighted Context Injection",
+    "tier": "gold",
+    "tags": [
+      "rag",
+      "context-management",
+      "confidence",
+      "token-budget",
+      "retrieval"
+    ],
+    "domain": "retrieval",
+    "composite_score": 0.86,
+    "content": "Patterns are injected into the LLM context window weighted by their confidence score (from FR-009 lineage tracking). High-confidence Gold patterns (confidence >= 0.85) receive full text injection. Lower-confidence patterns receive a summary injection (first N words, where N = len(content) * summary_ratio, default 0.3). Context window budget is allocated proportionally to confidence, with a configurable token_budget (default 4000). Patterns are injected in confidence-descending order so the most reliable context appears first. Budget-truncated patterns are logged at WARNING level. This is the recommended RAG implementation from the rag-for-ai-lab-pipeline-v1 experiment run. Trade-offs: aligns tightly with the lineage model, context-efficient, requires confidence scores to be reliable.",
+    "lineage": ["exploration-vs-execution-mode-pattern"],
+    "confidence": 1.0,
+    "evaluation_count": 1,
+    "score_history": [0.86],
+    "version": 1,
+    "created_at": "2026-04-06T10:00:00+00:00",
+    "updated_at": "2026-04-06T10:00:00+00:00"
+  }
+]
