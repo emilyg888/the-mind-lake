@@ -77,7 +77,7 @@ Reusable across projects
 Modes: - Exploration → idea generation\
 - Execution → correctness
 
-Runtime: - Local (LM Studio)\
+Runtime: - Local (Ollama)\
 - Cloud (Bedrock)
 
 Flow: User → Mode → Context → Patterns → Execution

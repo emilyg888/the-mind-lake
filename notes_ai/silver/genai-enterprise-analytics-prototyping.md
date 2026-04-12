@@ -10,7 +10,7 @@ ERGBootCamp (reference), reusable across projects maturity: silver
 -   Defines a structured approach to building GenAI-augmented analytics
     systems
 -   Emphasises architecture-first design before coding
--   Uses a consistent local → cloud inference pattern (LM Studio →
+-   Uses a consistent local → cloud inference pattern (Ollama →
     Bedrock)
 -   Treats AI systems as pipelines, not prompts
 
@@ -34,7 +34,7 @@ changing logic.
 
 ### Local → cloud parity
 
--   LM Studio locally
+-   Ollama locally
 -   Bedrock in production
 -   same interface, config swap only
 

@@ -1,7 +1,7 @@
 # Local-to-Cloud AI Pattern
 
 type: pattern tags: \[ai-architecture, portability, local-to-cloud,
-bedrock, lm-studio\] domain: architecture intent: execution maturity:
+bedrock, ollama\] domain: architecture intent: execution maturity:
 gold
 
 ------------------------------------------------------------------------
@@ -11,7 +11,7 @@ gold
 Design AI systems so that **the execution layer can be swapped (local ↔
 cloud) without changing business logic**.
 
--   Local: LM Studio (OpenAI-compatible endpoint)
+-   Local: Ollama (local REST endpoint)
 -   Cloud: Amazon Bedrock (or equivalent)
 
 > Same pipeline, same prompts, same contracts --- different endpoint.
@@ -40,10 +40,10 @@ cloud) without changing business logic**.
 ``` text
 Application / Pipeline Logic
    ↓
-Inference Client (OpenAI-compatible interface)
+Inference Client (provider abstraction)
    ↓
 Config Switch
-   ├── Local (LM Studio)
+   ├── Local (Ollama)
    └── Cloud (Bedrock / managed LLM)
 ```
 
@@ -52,13 +52,12 @@ Config Switch
 ## Steps
 
 1.  **Standardise client interface**
-    -   Use OpenAI-compatible API (e.g., `openai.OpenAI` or LangChain
-        wrappers)
+    -   Keep model access behind a single client abstraction
 2.  **Encapsulate config**
-    -   `base_url`, `api_key`, `model`, `temperature`, `max_tokens`
+    -   `base_url`, `model`, `embed_model`, `temperature`, `max_tokens`
 3.  **Local setup**
-    -   LM Studio running model (e.g., Qwen2.5-14B-Instruct)
-    -   endpoint: `http://localhost:1234/v1`
+    -   Ollama serving model `qwen2.5:14b`
+    -   endpoint: `http://localhost:11434`
 4.  **Cloud setup**
     -   Bedrock client (e.g., `ChatBedrockConverse` or Anthropic SDK)
     -   same function signatures for calls
@@ -73,24 +72,19 @@ Config Switch
 
 ## Example
 
-### Local (LM Studio)
+### Local (Ollama)
 
 ``` python
-from openai import OpenAI
+from llm import OllamaClient
 
-client = OpenAI(base_url="http://localhost:1234/v1", api_key="lm-studio")
+client = OllamaClient(
+    host="http://localhost:11434",
+    model="qwen2.5:14b",
+    embed_model="nomic-embed-text",
+)
 
 def call_model(system, user):
-    resp = client.chat.completions.create(
-        model="qwen2.5-14b-instruct",
-        messages=[
-            {"role": "system", "content": system},
-            {"role": "user", "content": user},
-        ],
-        temperature=0.2,
-        max_tokens=1200,
-    )
-    return resp.choices[0].message.content
+    return client.complete(system, user).text
 ```
 
 ### Cloud (Bedrock)

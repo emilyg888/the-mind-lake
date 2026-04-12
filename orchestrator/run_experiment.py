@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -39,7 +40,7 @@ from exploration import (
     PolicyEnforcementPoint,
     SemanticRetriever,
 )
-from llm import LLMClient, MockLLMClient
+from llm import LLMClient, MockLLMClient, OllamaClient
 from orchestrator.experiment_loader import load_experiment
 from patterns import DuplicatePatternError, PatternRegistry
 from promotion import PromotionEngine
@@ -60,6 +61,11 @@ EXPLORATION_DIR = OUTPUTS_DIR / "exploration"
 EVALUATION_DIR = OUTPUTS_DIR / "evaluation"
 
 console = Console()
+
+DEFAULT_LLM_PROVIDER = "ollama"
+DEFAULT_OLLAMA_HOST = "http://localhost:11434"
+DEFAULT_OLLAMA_MODEL = "qwen2.5:14b"
+DEFAULT_OLLAMA_EMBED_MODEL = "nomic-embed-text"
 
 
 # ── step helper ───────────────────────────────────────────────────────────
@@ -395,6 +401,33 @@ def _print_summary(
         )
 
 
+def _env_or_default(*names: str, default: str | None = None) -> str | None:
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return default
+
+
+def build_llm_client(
+    provider: str,
+    host: str,
+    model: str,
+    embed_model: str | None = None,
+) -> LLMClient:
+    """Construct the configured LLM client for the CLI."""
+    normalized_provider = provider.strip().lower()
+    if normalized_provider == "mock":
+        return MockLLMClient(model=model)
+    if normalized_provider == "ollama":
+        return OllamaClient(
+            host=host,
+            model=model,
+            embed_model=embed_model or DEFAULT_OLLAMA_EMBED_MODEL,
+        )
+    raise ValueError(f"Unsupported LLM provider: {provider}")
+
+
 # ── CLI entry ─────────────────────────────────────────────────────────────
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
@@ -412,6 +445,42 @@ def main(argv: list[str] | None = None) -> int:
         required=True,
         type=Path,
         help="Path to an experiment YAML file.",
+    )
+    parser.add_argument(
+        "--provider",
+        choices=("ollama", "mock"),
+        default=_env_or_default("MIND_LAKE_LLM_PROVIDER", default=DEFAULT_LLM_PROVIDER),
+        help="LLM provider to use (default: ollama).",
+    )
+    parser.add_argument(
+        "--host",
+        default=_env_or_default(
+            "MIND_LAKE_OLLAMA_HOST",
+            "OLLAMA_HOST",
+            default=DEFAULT_OLLAMA_HOST,
+        ),
+        help="Ollama server URL (default: http://localhost:11434).",
+    )
+    parser.add_argument(
+        "--model",
+        default=_env_or_default(
+            "MIND_LAKE_OLLAMA_MODEL",
+            "OLLAMA_MODEL",
+            default=DEFAULT_OLLAMA_MODEL,
+        ),
+        help="Model name for Ollama or mock runs (default: qwen2.5:14b).",
+    )
+    parser.add_argument(
+        "--embed-model",
+        default=_env_or_default(
+            "MIND_LAKE_OLLAMA_EMBED_MODEL",
+            "OLLAMA_EMBED_MODEL",
+            default=DEFAULT_OLLAMA_EMBED_MODEL,
+        ),
+        help=(
+            "Ollama embedding model for retrieval/indexing "
+            "(default: nomic-embed-text)."
+        ),
     )
     parser.add_argument(
         "--dry-run",
@@ -436,11 +505,18 @@ def main(argv: list[str] | None = None) -> int:
         help="Context token budget for the injector (default: 4000).",
     )
     args = parser.parse_args(argv)
+    llm_client = build_llm_client(
+        provider=args.provider,
+        host=args.host,
+        model=args.model,
+        embed_model=args.embed_model,
+    )
 
     try:
         run_pipeline(
             experiment_path=args.experiment,
             dry_run=args.dry_run,
+            llm_client=llm_client,
             no_index=args.no_index,
             top_k=args.top_k,
             token_budget=args.token_budget,

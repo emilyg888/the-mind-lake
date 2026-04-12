@@ -9,6 +9,7 @@ import random
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Callable
+from urllib import error, request
 
 
 @dataclass(frozen=True)
@@ -21,7 +22,7 @@ class LLMResponse:
 
 class LLMClient(ABC):
     """Abstract LLM client. Concrete implementations wrap OpenAI,
-    Anthropic, LM Studio, Bedrock, or a deterministic mock.
+    Anthropic, Ollama, Bedrock, or a deterministic mock.
 
     Engines depend on this interface — never on a concrete SDK.
     """
@@ -56,6 +57,108 @@ class LLMClient(ABC):
     def embed_model(self) -> str:
         """Identifier of the embedding model used by :meth:`embed`."""
         return f"{type(self).__name__}-embed"
+
+
+class OllamaClient(LLMClient):
+    """LLM client backed by a local Ollama server."""
+
+    def __init__(
+        self,
+        host: str = "http://localhost:11434",
+        model: str = "qwen2.5:14b",
+        embed_model: str | None = None,
+        timeout_s: float = 120.0,
+    ) -> None:
+        self.host = host.rstrip("/")
+        self.model = model
+        self._embed_model = embed_model or model
+        self.timeout_s = timeout_s
+
+    def complete(self, system: str, user: str) -> LLMResponse:
+        payload = self._post_json(
+            "/api/chat",
+            {
+                "model": self.model,
+                "stream": False,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+            },
+        )
+        message = payload.get("message")
+        if not isinstance(message, dict):
+            raise RuntimeError("Ollama chat response missing 'message' object.")
+
+        content = message.get("content")
+        if not isinstance(content, str):
+            raise RuntimeError("Ollama chat response missing string 'content'.")
+
+        response_model = payload.get("model")
+        model_name = response_model if isinstance(response_model, str) else self.model
+        return LLMResponse(text=content, model=model_name)
+
+    def embed(self, text: str) -> list[float]:
+        payload = {"model": self._embed_model, "input": text}
+        try:
+            response = self._post_json("/api/embed", payload)
+        except RuntimeError:
+            response = None
+
+        if isinstance(response, dict):
+            embeddings = response.get("embeddings")
+            if (
+                isinstance(embeddings, list)
+                and embeddings
+                and isinstance(embeddings[0], list)
+            ):
+                return [float(x) for x in embeddings[0]]
+
+        response = self._post_json(
+            "/api/embeddings",
+            {"model": self._embed_model, "prompt": text},
+        )
+        embedding = response.get("embedding")
+        if isinstance(embedding, list):
+            return [float(x) for x in embedding]
+
+        raise RuntimeError("Ollama embedding response did not include a vector.")
+
+    @property
+    def embed_model(self) -> str:
+        return self._embed_model
+
+    def _post_json(self, path: str, payload: dict) -> dict:
+        body = json.dumps(payload).encode("utf-8")
+        req = request.Request(
+            url=f"{self.host}{path}",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with request.urlopen(req, timeout=self.timeout_s) as resp:
+                raw = resp.read().decode("utf-8")
+        except error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(
+                f"Ollama request failed ({exc.code}) for {path}: {detail}"
+            ) from exc
+        except error.URLError as exc:
+            raise RuntimeError(
+                f"Unable to reach Ollama at {self.host}{path}: {exc.reason}"
+            ) from exc
+
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(
+                f"Ollama returned invalid JSON for {path}: {raw[:200]}"
+            ) from exc
+
+        if not isinstance(parsed, dict):
+            raise RuntimeError(f"Ollama returned non-object JSON for {path}.")
+        return parsed
 
 
 class MockLLMClient(LLMClient):

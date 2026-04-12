@@ -32,7 +32,7 @@ Two dimensions:
 
 ### Runtime
 
--   Local → LM Studio
+-   Local → Ollama
 -   Cloud → Bedrock
 
 ------------------------------------------------------------------------

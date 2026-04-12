@@ -49,7 +49,7 @@ Behaviour: - deterministic - structured
 
 Same pipeline, same prompts, same contracts --- different endpoint.
 
-Local: LM Studio\
+Local: Ollama\
 Cloud: Bedrock
 
 ------------------------------------------------------------------------

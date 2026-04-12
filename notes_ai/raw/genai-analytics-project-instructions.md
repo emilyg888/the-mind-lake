@@ -1,7 +1,7 @@
 # GenAI-Augmented Enterprise Analytics — Project Instructions
 
 > **Dev environment:** MacBook Pro M5, 32 GB unified memory · Python 3.12 (miniconda `dev` env) · `.venv` at project root
-> **AI prototyping pattern:** LM Studio (local) → Amazon Bedrock (production) — same code, config swap only
+> **AI prototyping pattern:** Ollama (local) → Amazon Bedrock (production) — same code, config swap only
 
 ---
 
@@ -9,7 +9,7 @@
 
 Drive the **ideation and rapid prototyping** of a multi-domain enterprise analytics platform
 augmented with generative AI. Move fast from architecture concept → working prototype →
-iterative refinement using AWS-native services, with all local inference handled by LM Studio
+iterative refinement using AWS-native services, with all local inference handled by Ollama
 exactly as established in the SignalDesk project.
 
 ---
@@ -46,25 +46,25 @@ shallow multi-domain sketch every time.
 
 ## AI Inference Pattern (SignalDesk-aligned)
 
-SignalDesk established the standard: **LM Studio as the local inference server** running
-**Qwen2.5-14B-Instruct (Q6_K, ~12.1 GB)**, consumed via the OpenAI-compatible REST API.
+SignalDesk established the standard: **Ollama as the local inference server** running
+**`qwen2.5:14b`**, consumed via a local REST API.
 This project follows the same pattern.
 
 ### Why this works on M5/32 GB
 
-- Q6_K quant sits comfortably in unified memory with headroom for data processing
-- LM Studio uses Apple's Metal backend — full GPU acceleration, no CUDA required
-- OpenAI-compatible endpoint means zero vendor lock-in
-- Identical client code points at LM Studio locally or Bedrock in production — one config change
+- Qwen 14B fits comfortably in unified memory with headroom for data processing
+- Ollama runs efficiently on Apple Silicon with Metal acceleration
+- A local REST endpoint keeps the execution layer decoupled
+- Identical client code points at Ollama locally or Bedrock in production — one config change
 
 ### Local dev config (mirrors SignalDesk)
 
 ```python
 # config.py — local / prototyping phase
-LM_STUDIO = {
-    "base_url":        "http://localhost:1234/v1",
-    "api_key":         "lm-studio",          # arbitrary string, LM Studio ignores it
-    "analysis_model":  "qwen2.5-14b-instruct",
+OLLAMA = {
+    "base_url":        "http://localhost:11434",
+    "analysis_model":  "qwen2.5:14b",
+    "embedding_model": "nomic-embed-text",
     "temperature":     0.2,
     "max_tokens":      1200,
 }
@@ -72,25 +72,17 @@ LM_STUDIO = {
 
 ```python
 # Reusable inference client — same pattern as SignalDesk ai_analyst.py
-from openai import OpenAI
-from pipeline.config import LM_STUDIO
+from llm import OllamaClient
+from pipeline.config import OLLAMA
 
-client = OpenAI(
-    base_url=LM_STUDIO["base_url"],
-    api_key=LM_STUDIO["api_key"],
+client = OllamaClient(
+    host=OLLAMA["base_url"],
+    model=OLLAMA["analysis_model"],
+    embed_model=OLLAMA["embedding_model"],
 )
 
 def call_model(system_prompt: str, user_prompt: str) -> str:
-    resp = client.chat.completions.create(
-        model=LM_STUDIO["analysis_model"],
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user",   "content": user_prompt},
-        ],
-        temperature=LM_STUDIO["temperature"],
-        max_tokens=LM_STUDIO["max_tokens"],
-    )
-    return resp.choices[0].message.content.strip()
+    return client.complete(system_prompt, user_prompt).text
 ```
 
 ### Production config (Bedrock — one-line swap)
@@ -102,13 +94,13 @@ from anthropic import AnthropicBedrock
 
 bedrock_client = AnthropicBedrock(region_name="us-east-1")
 
-# OR use langchain-aws for drop-in OpenAI-compatible surface:
+# OR use langchain-aws as the production adapter:
 from langchain_aws import ChatBedrockConverse
 llm = ChatBedrockConverse(model="anthropic.claude-sonnet-4-6")
 ```
 
 > **Rule:** Never add raw `transformers` / HuggingFace pipeline calls to this project.
-> Keep all model access behind a local REST server (LM Studio) or cloud endpoint (Bedrock).
+> Keep all model access behind a local REST server (Ollama) or cloud endpoint (Bedrock).
 > This is the pattern SignalDesk validated — it keeps the Bedrock migration trivial.
 
 ---
@@ -158,7 +150,7 @@ Build in this order — each step unlocks the next:
 | #   | Component                                | What it proves                                                                        |
 | --- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
 | 1   | **Data ingestion stub**                  | Pipeline shape — Kinesis/S3 producer with realistic fake data (Faker or seed dataset) |
-| 2   | **LM Studio inference module**           | Model integration — reusable `call_model()` wrapping the OpenAI-compatible client     |
+| 2   | **Ollama inference module**              | Model integration — reusable `call_model()` wrapping the local inference client         |
 | 3   | **Semantic enrichment pipeline**         | Data quality — Glue/Lambda job producing Gold-layer enriched dataset                  |
 | 4   | **One end-to-end GenAI analytics slice** | Business value — full pipeline for the single highest-priority stakeholder question   |
 | 5   | **API + consumption surface**            | Demo-ability — FastAPI (local) or QuickSight embed (AWS)                              |
@@ -194,11 +186,11 @@ colima start
 brew install docker
 ```
 
-**LM Studio setup** (same as SignalDesk):
+**Ollama setup** (same as SignalDesk):
 
-1. Download LM Studio → load `Qwen2.5-14B-Instruct Q6_K` (already on your machine)
-2. Start the local server on `localhost:1234`
-3. Add LM Studio to Login Items so it's available when the pipeline runs
+1. Install Ollama
+2. Pull `qwen2.5:14b` with `ollama pull qwen2.5:14b`
+3. Start the local server on `localhost:11434`
 
 **Key constraint:** Test Bedrock API calls against real AWS endpoints from day one —
 there is no local Bedrock emulator. Use a dev AWS account with model access enabled.
@@ -210,7 +202,7 @@ there is no local Bedrock emulator. Use a dev AWS account with model access enab
 - **Use Claude / Qwen2.5 as a thought partner during design** — feed it your domain model
   and ask it to surface edge cases, data quality risks, or alternative architectures before
   you build. Don't wait until implementation to involve the model.
-- **Prototype in notebooks first** — Jupyter + `openai` client against LM Studio is the
+- **Prototype in notebooks first** — Jupyter + a thin client against Ollama is the
   fastest way to validate a prompt/pipeline concept before committing to production code shape.
 - **One spike per session** — timebox each prototyping session to a single architectural
   question. Document outcome (worked / didn't work / open questions) before moving on.
@@ -223,7 +215,7 @@ there is no local Bedrock emulator. Use a dev AWS account with model access enab
 
 ## Prompting Patterns for Analytics Tasks
 
-Apply these patterns when building LM Studio or Bedrock prompts inside pipelines:
+Apply these patterns when building Ollama or Bedrock prompts inside pipelines:
 
 **1. Pass full data context explicitly**
 Don't rely on the model to infer schema or structure. Pass field names, sample values,
@@ -273,8 +265,8 @@ except json.JSONDecodeError:
 Before declaring the prototype done, it must demonstrate:
 
 - [ ] End-to-end data flow from a simulated source to a GenAI-enriched output
-- [ ] At least one LM Studio-powered natural language query returning a structured, data-backed answer
-- [ ] Clear migration path documented: LM Studio config → Bedrock config (one change)
+- [ ] At least one Ollama-powered natural language query returning a structured, data-backed answer
+- [ ] Clear migration path documented: Ollama config → Bedrock config (one change)
 - [ ] Infrastructure defined as CDK (not click-ops)
 - [ ] Cost guardrails in place (Bedrock token budgets, Redshift Serverless auto-pause)
 - [ ] JSON parse failure handling on every model call (no unhandled exceptions)
@@ -282,12 +274,12 @@ Before declaring the prototype done, it must demonstrate:
 
 ---
 
-## Migration Checklist: LM Studio → Bedrock
+## Migration Checklist: Ollama → Bedrock
 
 When the prototype is ready to harden for production:
 
-- [ ] Replace `LM_STUDIO` config block with `BEDROCK` config block
-- [ ] Swap `openai.OpenAI(base_url=...)` client for `langchain_aws.ChatBedrockConverse` or Anthropic Bedrock SDK
+- [ ] Replace `OLLAMA` config block with `BEDROCK` config block
+- [ ] Swap `OllamaClient(...)` for `langchain_aws.ChatBedrockConverse` or Anthropic Bedrock SDK
 - [ ] Enable Bedrock Model Invocation Logging for prompt/response audit trail
 - [ ] Add IAM role with least-privilege Bedrock permissions to CDK stack
 - [ ] Set token budget guardrails per pipeline stage
@@ -296,5 +288,4 @@ When the prototype is ready to harden for production:
 ---
 
 _Maintained alongside the SignalDesk project. Both projects share the same M5/32GB dev
-environment and the same LM Studio → cloud inference migration pattern._
-
+environment and the same Ollama → cloud inference migration pattern._

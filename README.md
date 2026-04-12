@@ -26,7 +26,7 @@ Experiment  →  Exploration  →  Evaluation  →  Promotion  →  Registry
 ```
 the-mind-lake/
 ├── schemas/          Pydantic data models (Experiment, Pattern, Output, Result...)
-├── llm/              LLMClient abstraction + MockLLMClient
+├── llm/              LLMClient abstraction + OllamaClient + MockLLMClient
 ├── patterns/         PatternRegistry + registry.json (seeded with 3 gold patterns)
 ├── exploration/      ExplorationEngine + PromptBuilder
 ├── evaluation/       EvaluationEngine (LLM-as-judge, 5-dim rubric)
@@ -45,14 +45,31 @@ the-mind-lake/
 # Install
 pip install -e .
 
+# Start Ollama and pull the local model
+ollama pull qwen2.5:14b
+
+# Optional: pull a dedicated embedding model for semantic retrieval
+ollama pull nomic-embed-text
+
 # Run an experiment (dry-run skips registry writes)
 python -m orchestrator.run_experiment \
     --experiment experiments/local_ai_pipeline_alternatives.yaml \
     --dry-run
 
+# If qwen2.5:14b is your only Ollama model, skip semantic retrieval
+python -m orchestrator.run_experiment \
+    --experiment experiments/local_ai_pipeline_alternatives.yaml \
+    --dry-run \
+    --no-index
+
 # Run the test suite
 pytest
 ```
+
+The CLI now defaults to Ollama at `http://localhost:11434` with
+`qwen2.5:14b` for generation and `nomic-embed-text` for retrieval.
+Override with `--host`, `--model`, `--embed-model`, or the matching
+`MIND_LAKE_...` / `OLLAMA_...` environment variables.
 
 ## Design principles
 

@@ -47,7 +47,7 @@ patterns:
       maturity: gold
       domain: architecture
       intent: execution
-      tags: [ai-architecture, portability, local-to-cloud, bedrock, lm-studio]
+      tags: [ai-architecture, portability, local-to-cloud, bedrock, ollama]
 
     allowed_modes:
       - execution
@@ -72,7 +72,7 @@ patterns:
         - adaptive-ai-execution-model
 
     description: >
-      Ensures execution layer portability between local (LM Studio) and cloud
+      Ensures execution layer portability between local (Ollama) and cloud
       (Bedrock) without changing business logic.
 
   - name: adaptive-ai-execution-model
