@@ -1,0 +1,12 @@
+yamlid: enhance_semantic_layer_v1
+title: "Enhance Semantic Layer for Governed AI Pipeline in ERGBootCamp"
+mode: exploration
+context_patterns:
+  - local-ai-pipeline-pattern
+  - rag-confidence-weighted-injection-v1 # ← reusing a pattern from this project
+prompt: >
+  Enhance Semantic Layer for Governed AI Pipeline in ERGBootCamp https://github.com/emilyg888/ERGBootCamp.git, refer to https://github.com/emilyg888/the-mind-lake.git for codebase and context. Focus on improving the semantic layer to better support the coaching experience, ensuring it can handle complex data structures and provide accurate semantic representations. Consider the following constraints:
+constraints:
+  - "PEP is external and blocking — cannot be deferred"
+  - "LLM does NOT execute side effects"
+max_alternatives: 5

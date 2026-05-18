@@ -1,80 +1,102 @@
-# 🌊 The Mind Lake
+# The Mind Lake
 
-A self-improving pattern system that converts experience into reusable
-intelligence and applies it through adaptive AI-assisted workflows.
+## Overview
 
-## Pipeline
+The Mind Lake is a Python pipeline for turning experiment prompts into reusable AI patterns. It runs a controlled loop of exploration, evaluation, and promotion, then stores certified results in a flat-file pattern registry.
 
-```
-Experiment  →  Exploration  →  Evaluation  →  Promotion  →  Registry
-  (YAML)       (LLM ideas)     (LLM judge)    (thresholds)   (JSON)
-```
+## Architecture Summary
 
-1. **Experiment** — declarative YAML describing the task, mode, context, constraints
-2. **Exploration** — LLM generates alternatives using registry patterns as context
-3. **Evaluation** — LLM scores each alternative across 5 dimensions (0.0–1.0)
-4. **Promotion** — deterministic tier rules (Gold ≥ 0.85, Silver ≥ 0.60, else Rejected)
-5. **Registry** — persistent store of certified patterns (`patterns/registry.json`)
+The system is file-based and local-first:
 
-## Modes
+- experiment inputs come from YAML files in `experiments/`
+- exploration and evaluation run through the `LLMClient` abstraction
+- the default local provider is Ollama with `qwen2.5:14b`
+- promoted patterns are stored in `patterns/registry.json`
+- runtime outputs are written to `outputs/exploration/` and `outputs/evaluation/`
 
-- **Exploration Mode** — gold + silver as inspiration, generate alternatives, surface trade-offs
-- **Execution Mode** — gold only, deterministic, enforce governance
+## Repository Structure
 
-## Repo Layout
+- `orchestrator/`: CLI entry point and pipeline wiring
+- `exploration/`: retrieval, context injection, prompt building, and idea generation
+- `evaluation/`: LLM-as-judge scoring
+- `promotion/`: deterministic tiering rules
+- `patterns/`: flat-file pattern registry
+- `schemas/`: Pydantic models
+- `experiments/`: example experiment definitions
+- `tests/`: regression, pipeline, retrieval, and client tests
+- `notes_ai/`: architecture and pattern notes
+- `design/`: architecture and review-tracking documents
 
-```
-the-mind-lake/
-├── schemas/          Pydantic data models (Experiment, Pattern, Output, Result...)
-├── llm/              LLMClient abstraction + OllamaClient + MockLLMClient
-├── patterns/         PatternRegistry + registry.json (seeded with 3 gold patterns)
-├── exploration/      ExplorationEngine + PromptBuilder
-├── evaluation/       EvaluationEngine (LLM-as-judge, 5-dim rubric)
-├── promotion/        PromotionEngine (deterministic tier rules)
-├── orchestrator/     run_experiment.py CLI
-├── experiments/      YAML experiment definitions
-├── outputs/          Runtime exploration/ and evaluation/ JSON
-├── tests/            pytest suite (pipeline + regression)
-├── brain.md          Portable context (identity + behaviour rules)
-└── pyproject.toml
-```
-
-## Quick start
+## Setup
 
 ```bash
-# Install
-pip install -e .
-
-# Start Ollama and pull the local model
-ollama pull qwen2.5:14b
-
-# Optional: pull a dedicated embedding model for semantic retrieval
-ollama pull nomic-embed-text
-
-# Run an experiment (dry-run skips registry writes)
-python -m orchestrator.run_experiment \
-    --experiment experiments/local_ai_pipeline_alternatives.yaml \
-    --dry-run
-
-# If qwen2.5:14b is your only Ollama model, skip semantic retrieval
-python -m orchestrator.run_experiment \
-    --experiment experiments/local_ai_pipeline_alternatives.yaml \
-    --dry-run \
-    --no-index
-
-# Run the test suite
-pytest
+pip install -e .[dev]
 ```
 
-The CLI now defaults to Ollama at `http://localhost:11434` with
-`qwen2.5:14b` for generation and `nomic-embed-text` for retrieval.
-Override with `--host`, `--model`, `--embed-model`, or the matching
-`MIND_LAKE_...` / `OLLAMA_...` environment variables.
+For local Ollama runs:
 
-## Design principles
+```bash
+ollama pull qwen2.5:14b
+ollama pull nomic-embed-text
+```
 
-- **No SQL in LLM** — pure Python / file I/O
-- **LLM is swappable** — depend on `LLMClient` abstract interface
-- **Pydantic v2 everywhere** — all data structures validated
-- **No global state** — dependencies injected via constructors
-- **Rich CLI output** — coloured logs, progress, summary tables
+## Run
+
+Mock-provider smoke run:
+
+```bash
+python -m orchestrator.run_experiment \
+  --experiment experiments/example_experiment.yaml \
+  --dry-run \
+  --provider mock \
+  --no-index
+```
+
+Local Ollama run:
+
+```bash
+python -m orchestrator.run_experiment \
+  --experiment experiments/local_ai_pipeline_alternatives.yaml \
+  --dry-run
+```
+
+## Test / SIT
+
+```bash
+uv run pytest
+uv run python -m orchestrator.run_experiment \
+  --experiment experiments/example_experiment.yaml \
+  --dry-run \
+  --provider mock \
+  --no-index
+```
+
+## Configuration
+
+Key CLI flags:
+
+- `--provider` (`ollama` or `mock`)
+- `--host`
+- `--model`
+- `--embed-model`
+- `--dry-run`
+- `--no-index`
+
+Supported environment variables:
+
+- `MIND_LAKE_LLM_PROVIDER`
+- `MIND_LAKE_OLLAMA_HOST`
+- `OLLAMA_HOST`
+- `MIND_LAKE_OLLAMA_MODEL`
+- `OLLAMA_MODEL`
+- `MIND_LAKE_OLLAMA_EMBED_MODEL`
+- `OLLAMA_EMBED_MODEL`
+
+## Documentation
+
+- Architecture: `design/architecture.md`
+- Pending review issues: `design/issues-pending-review.md`
+
+## Current Status
+
+The repository is runnable locally, defaults to Ollama for live inference, and supports deterministic mock-based validation for offline testing. Housekeeping documentation was refreshed on 2026-05-18.

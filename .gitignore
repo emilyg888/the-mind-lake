@@ -20,6 +20,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+CLAUDE.md
 
 # Runtime outputs
 outputs/exploration/*.json
